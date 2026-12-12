@@ -1,3 +1,5 @@
+import { getApiUrl, getTranslatedErrorMessage, TranslatedError } from './api'
+
 export interface AuthUser {
   id: number
   email: string
@@ -5,14 +7,12 @@ export interface AuthUser {
   createdAt: string
 }
 
-const API_URL = import.meta.env.VITE_API_URL?.replace(/\/+$/, '')
+export type AuthActionKey =
+  | 'auth.actions.checkSession'
+  | 'auth.actions.register'
+  | 'auth.actions.login'
 
-function getApiUrl() {
-  if (!API_URL) {
-    throw new Error('Falta configurar VITE_API_URL en el archivo .env.')
-  }
-  return API_URL
-}
+export const getAuthErrorMessage = getTranslatedErrorMessage
 
 function isAuthUser(value: unknown): value is AuthUser {
   if (typeof value !== 'object' || value === null) return false
@@ -26,19 +26,26 @@ function isAuthUser(value: unknown): value is AuthUser {
   )
 }
 
-async function readUser(response: Response, action: string): Promise<AuthUser> {
+async function readUser(response: Response, actionKey: AuthActionKey): Promise<AuthUser> {
   if (!response.ok) {
     if (response.status === 401) {
-      throw new Error('El email o la contraseña no son correctos.')
+      throw new TranslatedError('auth.errors.invalidCredentials')
     }
-    throw new Error(
-      `No se pudo ${action}. El servidor respondió con HTTP ${response.status}.`,
-    )
+    if (response.status === 409) {
+      throw new TranslatedError('auth.errors.emailAlreadyRegistered')
+    }
+    if (response.status === 400) {
+      throw new TranslatedError('auth.errors.invalidRegistrationInput')
+    }
+    throw new TranslatedError('auth.errors.requestFailed', {
+      actionKey,
+      status: response.status,
+    })
   }
 
   const result: unknown = await response.json()
   if (!isAuthUser(result)) {
-    throw new Error('El servidor devolvió datos de usuario con un formato inválido.')
+    throw new TranslatedError('auth.errors.invalidUserPayload')
   }
   return result
 }
@@ -50,7 +57,20 @@ export async function getCurrentUser(signal: AbortSignal): Promise<AuthUser | nu
   })
 
   if (response.status === 401) return null
-  return readUser(response, 'comprobar la sesión')
+  return readUser(response, 'auth.actions.checkSession')
+}
+
+export async function register(email: string, password: string): Promise<AuthUser> {
+  const response = await fetch(`${getApiUrl()}/users`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ email, password }),
+  })
+
+  return readUser(response, 'auth.actions.register')
 }
 
 export async function login(email: string, password: string): Promise<AuthUser> {
@@ -63,7 +83,7 @@ export async function login(email: string, password: string): Promise<AuthUser> 
     body: JSON.stringify({ email, password }),
   })
 
-  return readUser(response, 'iniciar sesión')
+  return readUser(response, 'auth.actions.login')
 }
 
 export async function logout(): Promise<void> {
@@ -74,8 +94,8 @@ export async function logout(): Promise<void> {
 
   if (response.status === 401) return
   if (!response.ok) {
-    throw new Error(
-      `No se pudo cerrar sesión. El servidor respondió con HTTP ${response.status}.`,
-    )
+    throw new TranslatedError('auth.errors.logoutFailed', {
+      status: response.status,
+    })
   }
 }
