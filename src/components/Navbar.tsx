@@ -31,6 +31,9 @@ export default function NavBar({
   const [password, setPassword] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [authError, setAuthError] = useState<unknown>(null)
+  const [confirmationEmailSentTo, setConfirmationEmailSentTo] = useState<string | null>(
+    null,
+  )
   const [logoutError, setLogoutError] = useState<unknown>(null)
   const dialogRef = useRef<HTMLDialogElement>(null)
   const emailInputRef = useRef<HTMLInputElement>(null)
@@ -54,6 +57,7 @@ export default function NavBar({
   function openAuthModal() {
     setAuthMode('login')
     setAuthError(null)
+    setConfirmationEmailSentTo(null)
     setPassword('')
     onAuthOpenChange(true)
   }
@@ -62,12 +66,14 @@ export default function NavBar({
     onAuthOpenChange(false)
     setAuthMode('login')
     setAuthError(null)
+    setConfirmationEmailSentTo(null)
     setPassword('')
   }
 
   function switchAuthMode(nextMode: AuthMode) {
     setAuthMode(nextMode)
     setAuthError(null)
+    setConfirmationEmailSentTo(null)
     setPassword('')
     emailInputRef.current?.focus()
   }
@@ -76,15 +82,20 @@ export default function NavBar({
     event.preventDefault()
     setIsSubmitting(true)
     setAuthError(null)
+    setConfirmationEmailSentTo(null)
 
     try {
       if (isRegisterMode) {
-        await onRegister(email, password)
+        const registeredEmail = email.trim()
+        await onRegister(registeredEmail, password)
+        setPassword('')
+        setAuthMode('login')
+        setConfirmationEmailSentTo(registeredEmail)
       } else {
         await onLogin(email, password)
+        setEmail('')
+        closeAuthModal()
       }
-      setEmail('')
-      closeAuthModal()
     } catch (error: unknown) {
       setAuthError(error)
     } finally {
@@ -246,6 +257,14 @@ export default function NavBar({
                 </span>
               )}
             </label>
+
+            {confirmationEmailSentTo && (
+              <p className="rounded-md bg-emerald-50 p-3 text-sm text-emerald-800" role="status">
+                {t('auth.register.confirmationSent', {
+                  email: confirmationEmailSentTo,
+                })}
+              </p>
+            )}
 
             {authError !== null && (
               <p className="rounded-md bg-red-50 p-3 text-sm text-red-700" role="alert">

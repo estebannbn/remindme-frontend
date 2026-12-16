@@ -97,6 +97,8 @@ export const es = {
       submitting: 'Registrando…',
       hasAccount: '¿Ya tienes cuenta?',
       switchToLogin: 'Iniciar sesión',
+      confirmationSent:
+        'Te enviamos un email a {{email}} con un link para confirmar tu registro antes de iniciar sesión.',
     },
     actions: {
       checkSession: 'comprobar la sesión',
@@ -106,6 +108,8 @@ export const es = {
     errors: {
       missingApiUrl: 'Falta configurar VITE_API_URL en el archivo .env.',
       invalidCredentials: 'El email o la contraseña no son correctos.',
+      emailNotConfirmed:
+        'Debes confirmar tu cuenta desde el email de verificación antes de iniciar sesión.',
       emailAlreadyRegistered: 'Ya existe una cuenta registrada con ese email.',
       invalidRegistrationInput:
         'Revisa que el email sea válido y la contraseña tenga al menos 8 caracteres.',

@@ -31,6 +31,9 @@ async function readUser(response: Response, actionKey: AuthActionKey): Promise<A
     if (response.status === 401) {
       throw new TranslatedError('auth.errors.invalidCredentials')
     }
+    if (response.status === 403) {
+      throw new TranslatedError('auth.errors.emailNotConfirmed')
+    }
     if (response.status === 409) {
       throw new TranslatedError('auth.errors.emailAlreadyRegistered')
     }

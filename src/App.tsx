@@ -81,8 +81,6 @@ function App() {
 
   async function handleRegister(email: string, password: string) {
     await register(email, password)
-    const authenticatedUser = await login(email, password)
-    setUser(authenticatedUser)
   }
 
   async function handleLogout() {

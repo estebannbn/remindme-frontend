@@ -99,6 +99,8 @@ export const en: Translations = {
       submitting: 'Signing up…',
       hasAccount: 'Already have an account?',
       switchToLogin: 'Sign in',
+      confirmationSent:
+        'We sent an email to {{email}} with a link to confirm your registration before signing in.',
     },
     actions: {
       checkSession: 'check the session',
@@ -108,6 +110,8 @@ export const en: Translations = {
     errors: {
       missingApiUrl: 'VITE_API_URL is not configured in the .env file.',
       invalidCredentials: 'Incorrect email or password.',
+      emailNotConfirmed:
+        'You must confirm your account from the verification email before signing in.',
       emailAlreadyRegistered: 'An account with that email already exists.',
       invalidRegistrationInput:
         'Make sure the email is valid and the password has at least 8 characters.',
