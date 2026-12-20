@@ -1,4 +1,8 @@
-import { getApiUrl, TranslatedError } from './api'
+import {
+  getApiUrl,
+  isTurnstileFailureResponse,
+  TranslatedError,
+} from './api'
 
 export interface QuickReminder {
   id: number
@@ -15,6 +19,7 @@ export interface CreateQuickReminderInput {
   content: string
   scheduledAt: string
   quickReminderEmail: string
+  turnstileToken?: string
 }
 
 export interface StandardReminder {
@@ -113,11 +118,15 @@ export async function createQuickReminder(
       content: input.content.trim(),
       scheduledAt: input.scheduledAt,
       quickReminderEmail: input.quickReminderEmail.trim(),
+      ...(input.turnstileToken ? { turnstileToken: input.turnstileToken } : {}),
     }),
   })
 
   if (!response.ok) {
     if (response.status === 400) {
+      if (await isTurnstileFailureResponse(response)) {
+        throw new TranslatedError('turnstile.errors.verificationFailed')
+      }
       throw new TranslatedError('quickReminder.errors.invalidInput')
     }
     throw new TranslatedError('quickReminder.errors.requestFailed', {

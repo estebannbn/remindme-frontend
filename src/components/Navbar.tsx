@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
+import { TranslatedError } from '../api'
 import { getAuthErrorMessage, type AuthUser } from '../auth'
 import { SUPPORTED_LANGUAGES } from '../i18n'
+import TurnstileWidget from './TurnstileWidget'
 
 type AuthMode = 'login' | 'register'
 
@@ -12,7 +14,11 @@ interface NavBarProps {
   isAuthOpen: boolean
   onAuthOpenChange: (open: boolean) => void
   onLogin: (email: string, password: string) => Promise<void>
-  onRegister: (email: string, password: string) => Promise<void>
+  onRegister: (
+    email: string,
+    password: string,
+    turnstileToken: string,
+  ) => Promise<void>
   onLogout: () => Promise<void>
 }
 
@@ -34,6 +40,8 @@ export default function NavBar({
   const [confirmationEmailSentTo, setConfirmationEmailSentTo] = useState<string | null>(
     null,
   )
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null)
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0)
   const [logoutError, setLogoutError] = useState<unknown>(null)
   const dialogRef = useRef<HTMLDialogElement>(null)
   const emailInputRef = useRef<HTMLInputElement>(null)
@@ -58,6 +66,7 @@ export default function NavBar({
     setAuthMode('login')
     setAuthError(null)
     setConfirmationEmailSentTo(null)
+    setTurnstileToken(null)
     setPassword('')
     onAuthOpenChange(true)
   }
@@ -67,6 +76,7 @@ export default function NavBar({
     setAuthMode('login')
     setAuthError(null)
     setConfirmationEmailSentTo(null)
+    setTurnstileToken(null)
     setPassword('')
   }
 
@@ -74,21 +84,29 @@ export default function NavBar({
     setAuthMode(nextMode)
     setAuthError(null)
     setConfirmationEmailSentTo(null)
+    setTurnstileToken(null)
     setPassword('')
     emailInputRef.current?.focus()
   }
 
   async function handleAuthSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    setIsSubmitting(true)
     setAuthError(null)
     setConfirmationEmailSentTo(null)
+
+    if (isRegisterMode && !turnstileToken) {
+      setAuthError(new TranslatedError('turnstile.errors.required'))
+      return
+    }
+
+    setIsSubmitting(true)
 
     try {
       if (isRegisterMode) {
         const registeredEmail = email.trim()
-        await onRegister(registeredEmail, password)
+        await onRegister(registeredEmail, password, turnstileToken!)
         setPassword('')
+        setTurnstileToken(null)
         setAuthMode('login')
         setConfirmationEmailSentTo(registeredEmail)
       } else {
@@ -98,6 +116,10 @@ export default function NavBar({
       }
     } catch (error: unknown) {
       setAuthError(error)
+      if (isRegisterMode) {
+        setTurnstileToken(null)
+        setTurnstileResetKey((prev) => prev + 1)
+      }
     } finally {
       setIsSubmitting(false)
     }
@@ -257,6 +279,15 @@ export default function NavBar({
                 </span>
               )}
             </label>
+
+            {isAuthOpen && isRegisterMode && (
+              <TurnstileWidget
+                action="register"
+                onTokenChange={setTurnstileToken}
+                resetKey={turnstileResetKey}
+                theme="light"
+              />
+            )}
 
             {confirmationEmailSentTo && (
               <p className="rounded-md bg-emerald-50 p-3 text-sm text-emerald-800" role="status">

@@ -1,4 +1,9 @@
-import { getApiUrl, getTranslatedErrorMessage, TranslatedError } from './api'
+import {
+  getApiUrl,
+  getTranslatedErrorMessage,
+  isTurnstileFailureResponse,
+  TranslatedError,
+} from './api'
 
 export interface AuthUser {
   id: number
@@ -38,6 +43,9 @@ async function readUser(response: Response, actionKey: AuthActionKey): Promise<A
       throw new TranslatedError('auth.errors.emailAlreadyRegistered')
     }
     if (response.status === 400) {
+      if (await isTurnstileFailureResponse(response)) {
+        throw new TranslatedError('turnstile.errors.verificationFailed')
+      }
       throw new TranslatedError('auth.errors.invalidRegistrationInput')
     }
     throw new TranslatedError('auth.errors.requestFailed', {
@@ -63,14 +71,18 @@ export async function getCurrentUser(signal: AbortSignal): Promise<AuthUser | nu
   return readUser(response, 'auth.actions.checkSession')
 }
 
-export async function register(email: string, password: string): Promise<AuthUser> {
+export async function register(
+  email: string,
+  password: string,
+  turnstileToken: string,
+): Promise<AuthUser> {
   const response = await fetch(`${getApiUrl()}/users`, {
     method: 'POST',
     credentials: 'include',
     headers: {
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({ email, password }),
+    body: JSON.stringify({ email, password, turnstileToken }),
   })
 
   return readUser(response, 'auth.actions.register')

@@ -99,3 +99,18 @@ export function getApiUrl(): string {
   }
   return API_URL
 }
+
+export async function isTurnstileFailureResponse(
+  response: Response,
+): Promise<boolean> {
+  try {
+    const body: unknown = await response.clone().json()
+    return (
+      typeof body === 'object' &&
+      body !== null &&
+      (body as Record<string, unknown>).code === 'TURNSTILE_VERIFICATION_FAILED'
+    )
+  } catch {
+    return false
+  }
+}

@@ -79,8 +79,12 @@ function App() {
     setUser(authenticatedUser)
   }
 
-  async function handleRegister(email: string, password: string) {
-    await register(email, password)
+  async function handleRegister(
+    email: string,
+    password: string,
+    turnstileToken: string,
+  ) {
+    await register(email, password, turnstileToken)
   }
 
   async function handleLogout() {

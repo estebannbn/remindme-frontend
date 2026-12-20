@@ -13,6 +13,7 @@ import {
   MAX_REMINDER_TITLE_LENGTH,
   type QuickReminder,
 } from '../reminders'
+import TurnstileWidget from './TurnstileWidget'
 
 interface QuickReminderFormProps {
   user: AuthUser | null
@@ -33,7 +34,8 @@ export default function QuickReminderForm({
   const [minDateTime, setMinDateTime] = useState(() =>
     formatLocalDateTimeMinute(new Date()),
   )
-  const [isHumanConfirmed, setIsHumanConfirmed] = useState(false)
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null)
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<unknown>(null)
 
@@ -77,8 +79,8 @@ export default function QuickReminderForm({
       return
     }
 
-    if (!isHumanConfirmed) {
-      setSubmitError(new TranslatedError('quickReminder.errors.robotCheckRequired'))
+    if (!user && !turnstileToken) {
+      setSubmitError(new TranslatedError('turnstile.errors.required'))
       return
     }
 
@@ -89,10 +91,15 @@ export default function QuickReminderForm({
         content: trimmedContent,
         scheduledAt: parsedDate.toISOString(),
         quickReminderEmail: effectiveEmail,
+        turnstileToken: user ? undefined : (turnstileToken ?? undefined),
       })
       onCreated(created)
     } catch (error: unknown) {
       setSubmitError(error)
+      if (!user) {
+        setTurnstileToken(null)
+        setTurnstileResetKey((prev) => prev + 1)
+      }
     } finally {
       setIsSubmitting(false)
     }
@@ -186,20 +193,14 @@ export default function QuickReminderForm({
           />
         </div>
 
-        <label
-          className="flex cursor-pointer items-center gap-3 rounded-xl border border-white/15 bg-slate-800/60 px-4 py-3 text-sm font-medium text-slate-100 select-none hover:bg-slate-800"
-          htmlFor="quick-reminder-not-a-robot"
-        >
-          <input
-            checked={isHumanConfirmed}
-            className="h-4 w-4 cursor-pointer rounded border-white/30 accent-indigo-500"
-            id="quick-reminder-not-a-robot"
-            onChange={(event) => setIsHumanConfirmed(event.target.checked)}
-            required
-            type="checkbox"
+        {!user && (
+          <TurnstileWidget
+            action="quick_reminder"
+            onTokenChange={setTurnstileToken}
+            resetKey={turnstileResetKey}
+            theme="dark"
           />
-          <span>{t('quickReminder.fields.notARobot')}</span>
-        </label>
+        )}
 
         {submitError !== null && (
           <p

@@ -3,6 +3,16 @@ export const es = {
     close: 'Cerrar',
     back: 'Volver',
   },
+  turnstile: {
+    errors: {
+      missingSiteKey: 'Falta configurar VITE_TURNSTILE_SITE_KEY en el archivo .env.',
+      loadFailed:
+        'No se pudo cargar la verificación de seguridad. Recarga la página e inténtalo de nuevo.',
+      required: 'Completa la verificación de seguridad antes de continuar.',
+      verificationFailed:
+        'La verificación de seguridad falló o expiró. Inténtalo de nuevo.',
+    },
+  },
   nav: {
     ariaLabel: 'Navegación principal',
     brand: 'RemindMe',
@@ -30,7 +40,6 @@ export const es = {
       emailLabel: 'Email destino',
       emailPlaceholder: 'Email destino',
       scheduledAtLabel: 'Fecha y hora',
-      notARobot: 'No soy un robot',
     },
     actions: {
       cancel: 'Cancelar',
@@ -43,7 +52,6 @@ export const es = {
       emailRequired: 'Ingresa un email de destino válido.',
       scheduledAtRequired: 'Selecciona una fecha y hora válida.',
       scheduledAtInPast: 'La fecha y hora no pueden ser anteriores a ahora mismo.',
-      robotCheckRequired: 'Confirma que no eres un robot.',
       invalidInput:
         'Revisa el título, el contenido, el email de destino y la fecha y hora ingresados.',
       requestFailed:

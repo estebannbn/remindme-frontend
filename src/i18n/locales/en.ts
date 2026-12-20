@@ -5,6 +5,16 @@ export const en: Translations = {
     close: 'Close',
     back: 'Back',
   },
+  turnstile: {
+    errors: {
+      missingSiteKey: 'VITE_TURNSTILE_SITE_KEY is not configured in the .env file.',
+      loadFailed:
+        'Could not load the security check. Reload the page and try again.',
+      required: 'Please complete the security check before continuing.',
+      verificationFailed:
+        'Security verification failed or expired. Please try again.',
+    },
+  },
   nav: {
     ariaLabel: 'Main navigation',
     brand: 'RemindMe',
@@ -32,7 +42,6 @@ export const en: Translations = {
       emailLabel: 'Destination email',
       emailPlaceholder: 'Destination email',
       scheduledAtLabel: 'Date and time',
-      notARobot: "I'm not a robot",
     },
     actions: {
       cancel: 'Cancel',
@@ -45,7 +54,6 @@ export const en: Translations = {
       emailRequired: 'Enter a valid destination email.',
       scheduledAtRequired: 'Select a valid date and time.',
       scheduledAtInPast: 'Date and time cannot be earlier than right now.',
-      robotCheckRequired: 'Please confirm that you are not a robot.',
       invalidInput:
         'Check the title, message, destination email, and date and time.',
       requestFailed:
