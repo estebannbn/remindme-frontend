@@ -1,4 +1,5 @@
 import { getApiUrl, TranslatedError } from './api'
+import { isStandardReminder, type StandardReminder } from './reminders'
 
 export interface CollectionItem {
   id: number
@@ -10,13 +11,7 @@ export interface CollectionItem {
   updatedAt: string
 }
 
-export interface CollectionReminder {
-  id: number
-  title: string
-  content: string
-  collectionId: number | null
-  createdAt: string
-}
+export type CollectionReminder = StandardReminder
 
 export type CollectionSortOrder = 'newest' | 'oldest'
 
@@ -41,30 +36,27 @@ function isCollectionItem(value: unknown): value is CollectionItem {
   )
 }
 
-function isCollectionReminder(value: unknown): value is CollectionReminder {
-  if (typeof value !== 'object' || value === null) return false
-
-  const reminder = value as Record<string, unknown>
-  return (
-    typeof reminder.id === 'number' &&
-    typeof reminder.title === 'string' &&
-    typeof reminder.content === 'string' &&
-    (typeof reminder.collectionId === 'number' || reminder.collectionId === null) &&
-    typeof reminder.createdAt === 'string'
-  )
+function assertPositiveIntegerId(id: number): number {
+  if (!Number.isSafeInteger(id) || id <= 0) {
+    throw new TranslatedError('collections.errors.unexpected')
+  }
+  return id
 }
 
 export async function getMyCollections(
   sort: CollectionSortOrder,
   signal?: AbortSignal,
 ): Promise<CollectionItem[]> {
-  const response = await fetch(
-    `${getApiUrl()}/collections?sort=${encodeURIComponent(sort)}`,
-    {
-      credentials: 'include',
-      signal,
-    },
-  )
+  const apiUrl = getApiUrl()
+  const endpoint =
+    sort === 'oldest'
+      ? `${apiUrl}/collections?sort=oldest`
+      : `${apiUrl}/collections?sort=newest`
+
+  const response = await fetch(endpoint, {
+    credentials: 'include',
+    signal,
+  })
 
   if (!response.ok) {
     if (response.status === 401) {
@@ -126,7 +118,8 @@ export async function getCollectionById(
   collectionId: number,
   signal?: AbortSignal,
 ): Promise<CollectionItem> {
-  const response = await fetch(`${getApiUrl()}/collections/${collectionId}`, {
+  const safeId = assertPositiveIntegerId(collectionId)
+  const response = await fetch(`${getApiUrl()}/collections/${safeId}`, {
     credentials: 'include',
     signal,
   })
@@ -152,7 +145,8 @@ export async function getCollectionReminders(
   collectionId: number,
   signal?: AbortSignal,
 ): Promise<CollectionReminder[]> {
-  const response = await fetch(`${getApiUrl()}/reminders/${collectionId}`, {
+  const safeId = assertPositiveIntegerId(collectionId)
+  const response = await fetch(`${getApiUrl()}/reminders/${safeId}`, {
     credentials: 'include',
     signal,
   })
@@ -164,7 +158,7 @@ export async function getCollectionReminders(
   }
 
   const result: unknown = await response.json()
-  if (!Array.isArray(result) || !result.every(isCollectionReminder)) {
+  if (!Array.isArray(result) || !result.every(isStandardReminder)) {
     throw new TranslatedError('collections.errors.invalidRemindersResponse')
   }
 

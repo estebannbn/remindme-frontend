@@ -1,18 +1,14 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { getTranslatedErrorMessage, TranslatedError } from '../api'
+import { TranslatedError } from '../api'
 import type { AuthUser } from '../auth'
 import { useAutoPageTitle } from '../hooks/useAutoPageTitle'
-import {
-  formatLocalDateTimeMinute,
-  getCurrentMinuteStartMs,
-} from '../utils/localDateTime'
-import {
-  createQuickReminder,
-  MAX_REMINDER_TITLE_LENGTH,
-  type QuickReminder,
-} from '../reminders'
+import { useMinLocalDateTime } from '../hooks/useMinLocalDateTime'
+import { getCurrentMinuteStartMs } from '../utils/localDateTime'
+import { createQuickReminder, type QuickReminder } from '../reminders'
+import FormFooter from './FormFooter'
+import ReminderContentTitleFields from './ReminderContentTitleFields'
 import TurnstileWidget from './TurnstileWidget'
 
 interface QuickReminderFormProps {
@@ -31,20 +27,11 @@ export default function QuickReminderForm({
   const { title, isFetchingTitle, handleTitleChange } = useAutoPageTitle(content)
   const [destinationEmail, setDestinationEmail] = useState('')
   const [scheduledAt, setScheduledAt] = useState('')
-  const [minDateTime, setMinDateTime] = useState(() =>
-    formatLocalDateTimeMinute(new Date()),
-  )
+  const minDateTime = useMinLocalDateTime()
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null)
   const [turnstileResetKey, setTurnstileResetKey] = useState(0)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<unknown>(null)
-
-  useEffect(() => {
-    const interval = window.setInterval(() => {
-      setMinDateTime(formatLocalDateTimeMinute(new Date()))
-    }, 15_000)
-    return () => window.clearInterval(interval)
-  }, [])
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -115,47 +102,20 @@ export default function QuickReminderForm({
         className="space-y-5 rounded-2xl border border-white/15 bg-slate-900/75 p-6 shadow-2xl sm:p-8"
         onSubmit={handleSubmit}
       >
-        <div>
-          <label className="sr-only" htmlFor="quick-reminder-content">
-            {t('quickReminder.fields.contentLabel')}
-          </label>
-          <textarea
-            autoFocus
-            className="w-full resize-y rounded-xl border border-white/15 bg-slate-800/80 px-4 py-3 text-base text-white placeholder:text-slate-400 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-400/30"
-            id="quick-reminder-content"
-            onChange={(event) => setContent(event.target.value)}
-            placeholder={t('quickReminder.fields.contentPlaceholder')}
-            required
-            rows={5}
-            value={content}
-          />
-        </div>
-
-        <div>
-          <div className="mb-1.5 flex items-center justify-between gap-2">
-            <label
-              className="block text-sm font-medium text-slate-200"
-              htmlFor="quick-reminder-title"
-            >
-              {t('quickReminder.fields.titleLabel')}
-            </label>
-            {isFetchingTitle && (
-              <span className="text-xs text-indigo-300" role="status">
-                {t('quickReminder.fields.fetchingTitle')}
-              </span>
-            )}
-          </div>
-          <input
-            className="w-full rounded-xl border border-white/15 bg-slate-800/80 px-4 py-3 text-base text-white placeholder:text-slate-400 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-400/30"
-            id="quick-reminder-title"
-            maxLength={MAX_REMINDER_TITLE_LENGTH}
-            onChange={(event) => handleTitleChange(event.target.value)}
-            placeholder={t('quickReminder.fields.titlePlaceholder')}
-            required
-            type="text"
-            value={title}
-          />
-        </div>
+        <ReminderContentTitleFields
+          content={content}
+          contentLabel={t('quickReminder.fields.contentLabel')}
+          contentPlaceholder={t('quickReminder.fields.contentPlaceholder')}
+          contentRows={5}
+          fetchingTitleLabel={t('quickReminder.fields.fetchingTitle')}
+          idPrefix="quick-reminder"
+          isFetchingTitle={isFetchingTitle}
+          onContentChange={setContent}
+          onTitleChange={handleTitleChange}
+          title={title}
+          titleLabel={t('quickReminder.fields.titleLabel')}
+          titlePlaceholder={t('quickReminder.fields.titlePlaceholder')}
+        />
 
         {!user && (
           <div>
@@ -202,39 +162,15 @@ export default function QuickReminderForm({
           />
         )}
 
-        {submitError !== null && (
-          <p
-            className="rounded-lg border border-red-300/30 bg-red-950/50 p-3 text-sm text-red-100"
-            role="alert"
-          >
-            {getTranslatedErrorMessage(
-              submitError,
-              t,
-              'quickReminder.errors.unexpected',
-            )}
-          </p>
-        )}
-
-        <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:items-center sm:justify-between">
-          <button
-            className="cursor-pointer rounded-xl border border-white/20 bg-transparent px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-60"
-            disabled={isSubmitting}
-            onClick={onCancel}
-            type="button"
-          >
-            {t('quickReminder.actions.cancel')}
-          </button>
-
-          <button
-            className="cursor-pointer rounded-xl bg-indigo-500 px-6 py-2.5 text-sm font-semibold text-white shadow-lg transition hover:bg-indigo-400 disabled:cursor-not-allowed disabled:opacity-60"
-            disabled={isSubmitting}
-            type="submit"
-          >
-            {isSubmitting
-              ? t('quickReminder.actions.submitting')
-              : t('quickReminder.actions.submit')}
-          </button>
-        </div>
+        <FormFooter
+          cancelLabel={t('quickReminder.actions.cancel')}
+          fallbackErrorKey="quickReminder.errors.unexpected"
+          isSubmitting={isSubmitting}
+          onCancel={onCancel}
+          submitError={submitError}
+          submitLabel={t('quickReminder.actions.submit')}
+          submittingLabel={t('quickReminder.actions.submitting')}
+        />
       </form>
     </section>
   )

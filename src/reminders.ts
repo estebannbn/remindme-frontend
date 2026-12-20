@@ -91,7 +91,7 @@ function isQuickReminder(value: unknown): value is QuickReminder {
   )
 }
 
-function isStandardReminder(value: unknown): value is StandardReminder {
+export function isStandardReminder(value: unknown): value is StandardReminder {
   if (typeof value !== 'object' || value === null) return false
 
   const reminder = value as Record<string, unknown>

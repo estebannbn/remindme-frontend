@@ -1,13 +1,11 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { getTranslatedErrorMessage, TranslatedError } from '../api'
+import { TranslatedError } from '../api'
 import { useAutoPageTitle } from '../hooks/useAutoPageTitle'
-import {
-  createStandardReminder,
-  MAX_REMINDER_TITLE_LENGTH,
-  type StandardReminder,
-} from '../reminders'
+import { createStandardReminder, type StandardReminder } from '../reminders'
+import FormFooter from './FormFooter'
+import ReminderContentTitleFields from './ReminderContentTitleFields'
 
 interface StandardReminderFormProps {
   collectionId: number
@@ -65,81 +63,30 @@ export default function StandardReminderForm({
         {t('standardReminder.title')}
       </h3>
 
-      <div>
-        <label className="sr-only" htmlFor="standard-reminder-content">
-          {t('standardReminder.fields.contentLabel')}
-        </label>
-        <textarea
-          autoFocus
-          className="w-full resize-y rounded-xl border border-white/15 bg-slate-800/80 px-4 py-3 text-base text-white placeholder:text-slate-400 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-400/30"
-          id="standard-reminder-content"
-          onChange={(event) => setContent(event.target.value)}
-          placeholder={t('standardReminder.fields.contentPlaceholder')}
-          required
-          rows={4}
-          value={content}
-        />
-      </div>
+      <ReminderContentTitleFields
+        content={content}
+        contentLabel={t('standardReminder.fields.contentLabel')}
+        contentPlaceholder={t('standardReminder.fields.contentPlaceholder')}
+        contentRows={4}
+        fetchingTitleLabel={t('standardReminder.fields.fetchingTitle')}
+        idPrefix="standard-reminder"
+        isFetchingTitle={isFetchingTitle}
+        onContentChange={setContent}
+        onTitleChange={handleTitleChange}
+        title={title}
+        titleLabel={t('standardReminder.fields.titleLabel')}
+        titlePlaceholder={t('standardReminder.fields.titlePlaceholder')}
+      />
 
-      <div>
-        <div className="mb-1.5 flex items-center justify-between gap-2">
-          <label
-            className="block text-sm font-medium text-slate-200"
-            htmlFor="standard-reminder-title"
-          >
-            {t('standardReminder.fields.titleLabel')}
-          </label>
-          {isFetchingTitle && (
-            <span className="text-xs text-indigo-300" role="status">
-              {t('standardReminder.fields.fetchingTitle')}
-            </span>
-          )}
-        </div>
-        <input
-          className="w-full rounded-xl border border-white/15 bg-slate-800/80 px-4 py-3 text-base text-white placeholder:text-slate-400 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-400/30"
-          id="standard-reminder-title"
-          maxLength={MAX_REMINDER_TITLE_LENGTH}
-          onChange={(event) => handleTitleChange(event.target.value)}
-          placeholder={t('standardReminder.fields.titlePlaceholder')}
-          required
-          type="text"
-          value={title}
-        />
-      </div>
-
-      {submitError !== null && (
-        <p
-          className="rounded-lg border border-red-300/30 bg-red-950/50 p-3 text-sm text-red-100"
-          role="alert"
-        >
-          {getTranslatedErrorMessage(
-            submitError,
-            t,
-            'standardReminder.errors.unexpected',
-          )}
-        </p>
-      )}
-
-      <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:items-center sm:justify-between">
-        <button
-          className="cursor-pointer rounded-xl border border-white/20 bg-transparent px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-60"
-          disabled={isSubmitting}
-          onClick={onCancel}
-          type="button"
-        >
-          {t('standardReminder.actions.cancel')}
-        </button>
-
-        <button
-          className="cursor-pointer rounded-xl bg-indigo-500 px-6 py-2.5 text-sm font-semibold text-white shadow-lg transition hover:bg-indigo-400 disabled:cursor-not-allowed disabled:opacity-60"
-          disabled={isSubmitting}
-          type="submit"
-        >
-          {isSubmitting
-            ? t('standardReminder.actions.submitting')
-            : t('standardReminder.actions.submit')}
-        </button>
-      </div>
+      <FormFooter
+        cancelLabel={t('standardReminder.actions.cancel')}
+        fallbackErrorKey="standardReminder.errors.unexpected"
+        isSubmitting={isSubmitting}
+        onCancel={onCancel}
+        submitError={submitError}
+        submitLabel={t('standardReminder.actions.submit')}
+        submittingLabel={t('standardReminder.actions.submitting')}
+      />
     </form>
   )
 }
