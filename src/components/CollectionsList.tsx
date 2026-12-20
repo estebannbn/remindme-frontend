@@ -49,7 +49,8 @@ export default function CollectionsList({
     return () => controller.abort()
   }, [sortOrder])
 
-  function handleSortChange(nextSort: CollectionSortOrder) {
+  function handleSortChange(value: string) {
+    const nextSort: CollectionSortOrder = value === 'oldest' ? 'oldest' : 'newest'
     if (nextSort === sortOrder) return
     setIsLoading(true)
     setLoadError(null)
@@ -124,9 +125,7 @@ export default function CollectionsList({
           <span>{t('collections.sortByLabel')}</span>
           <select
             className="cursor-pointer rounded-lg border border-white/15 bg-slate-900/80 px-3 py-2 text-sm text-white outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-400/30"
-            onChange={(event) =>
-              handleSortChange(event.target.value as CollectionSortOrder)
-            }
+            onChange={(event) => handleSortChange(event.target.value)}
             value={sortOrder}
           >
             <option value="newest">{t('collections.sortNewest')}</option>

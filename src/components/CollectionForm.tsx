@@ -1,12 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { getTranslatedErrorMessage, TranslatedError } from '../api'
+import { TranslatedError } from '../api'
 import { createCollection, type CollectionItem } from '../collections'
-import {
-  formatLocalDateTimeMinute,
-  getCurrentMinuteStartMs,
-} from '../utils/localDateTime'
+import { useMinLocalDateTime } from '../hooks/useMinLocalDateTime'
+import { getCurrentMinuteStartMs } from '../utils/localDateTime'
+import FormFooter from './FormFooter'
 
 interface CollectionFormProps {
   onCancel: () => void
@@ -18,18 +17,9 @@ export default function CollectionForm({ onCancel, onCreated }: CollectionFormPr
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
   const [scheduledAt, setScheduledAt] = useState('')
-  const [minDateTime, setMinDateTime] = useState(() =>
-    formatLocalDateTimeMinute(new Date()),
-  )
+  const minDateTime = useMinLocalDateTime()
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<unknown>(null)
-
-  useEffect(() => {
-    const interval = window.setInterval(() => {
-      setMinDateTime(formatLocalDateTimeMinute(new Date()))
-    }, 15_000)
-    return () => window.clearInterval(interval)
-  }, [])
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -41,14 +31,15 @@ export default function CollectionForm({ onCancel, onCreated }: CollectionFormPr
       return
     }
 
-    if (!scheduledAt || Number.isNaN(new Date(scheduledAt).getTime())) {
+    const parsedDate = scheduledAt ? new Date(scheduledAt) : null
+    if (!parsedDate || Number.isNaN(parsedDate.getTime())) {
       setSubmitError(
         new TranslatedError('collections.createForm.errors.scheduledAtRequired'),
       )
       return
     }
 
-    if (new Date(scheduledAt).getTime() < getCurrentMinuteStartMs()) {
+    if (parsedDate.getTime() < getCurrentMinuteStartMs()) {
       setSubmitError(
         new TranslatedError('collections.createForm.errors.scheduledAtInPast'),
       )
@@ -60,7 +51,7 @@ export default function CollectionForm({ onCancel, onCreated }: CollectionFormPr
       const created = await createCollection({
         title: trimmedTitle,
         description: description.trim(),
-        scheduledAt: new Date(scheduledAt).toISOString(),
+        scheduledAt: parsedDate.toISOString(),
       })
       onCreated(created)
     } catch (error: unknown) {
@@ -132,39 +123,15 @@ export default function CollectionForm({ onCancel, onCreated }: CollectionFormPr
         />
       </div>
 
-      {submitError !== null && (
-        <p
-          className="rounded-lg border border-red-300/30 bg-red-950/50 p-3 text-sm text-red-100"
-          role="alert"
-        >
-          {getTranslatedErrorMessage(
-            submitError,
-            t,
-            'collections.createForm.errors.unexpected',
-          )}
-        </p>
-      )}
-
-      <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:items-center sm:justify-between">
-        <button
-          className="cursor-pointer rounded-xl border border-white/20 bg-transparent px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-60"
-          disabled={isSubmitting}
-          onClick={onCancel}
-          type="button"
-        >
-          {t('collections.createForm.actions.cancel')}
-        </button>
-
-        <button
-          className="cursor-pointer rounded-xl bg-indigo-500 px-6 py-2.5 text-sm font-semibold text-white shadow-lg transition hover:bg-indigo-400 disabled:cursor-not-allowed disabled:opacity-60"
-          disabled={isSubmitting}
-          type="submit"
-        >
-          {isSubmitting
-            ? t('collections.createForm.actions.submitting')
-            : t('collections.createForm.actions.submit')}
-        </button>
-      </div>
+      <FormFooter
+        cancelLabel={t('collections.createForm.actions.cancel')}
+        fallbackErrorKey="collections.createForm.errors.unexpected"
+        isSubmitting={isSubmitting}
+        onCancel={onCancel}
+        submitError={submitError}
+        submitLabel={t('collections.createForm.actions.submit')}
+        submittingLabel={t('collections.createForm.actions.submitting')}
+      />
     </form>
   )
 }
